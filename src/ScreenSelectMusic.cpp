@@ -321,6 +321,13 @@ ScreenSelectMusic::~ScreenSelectMusic()
 // If bForce is true, the next request will be started even if it might cause a skip.
 void ScreenSelectMusic::CheckBackgroundRequests( bool bForce )
 {
+#ifdef VITA
+	/* Avoid decoding/uploading assets for every wheel item while the user is
+	 * still scrolling. Confirming a song uses bForce and remains immediate. */
+	if( !bForce && g_StartedLoadingAt.Ago() < 0.5f )
+		return;
+#endif
+
 	if( g_bCDTitleWaiting )
 	{
 		// The CDTitle is normally very small, so we don't bother waiting to display it.

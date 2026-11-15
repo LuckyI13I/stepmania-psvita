@@ -12,6 +12,7 @@
 #include "arch/LowLevelWindow/LowLevelWindow.h"
 #ifdef VITA
 #include "VitaTouch.h"
+#include "VitaHangWatch.h"
 #endif
 
 #include <cstring>
@@ -266,6 +267,7 @@ void RageDisplay_Vita::EndFrame()
 
 	/* Touch lanes sit on top of the scene, in screen space. Keep them out of
 	 * the "emit" measurement above: this is UI, not gameplay cost. */
+	VitaHangWatch::Stage( "touch-overlay" );
 	if (VitaTouch::ShouldDrawOverlay())
 	{
 		const VideoModeParams &vp = m_pWind->GetActualVideoModeParams();
@@ -274,10 +276,13 @@ void RageDisplay_Vita::EndFrame()
 		ResetStateCache();
 	}
 #endif
+	VitaHangWatch::Stage( "glFlush" );
 	glFlush();
 	FrameLimitBeforeVsync(m_pWind->GetActualVideoModeParams().rate);
+	VitaHangWatch::Stage( "swap" );
 	m_pWind->SwapBuffers();
 	FrameLimitAfterVsync();
+	VitaHangWatch::Stage( "vitaGL-update" );
 	m_pWind->Update();
 #if defined(VITA)
 	long long t1 = (long long)sceKernelGetSystemTimeWide();
@@ -375,6 +380,9 @@ void RageDisplay_Vita::EndFrame()
 		}
 	}
 #endif
+
+	VitaHangWatch::Stage( "frame-end" );
+	VitaHangWatch::Frame();
 
 	RageDisplay::EndFrame();
 }
@@ -513,9 +521,67 @@ unsigned RageDisplay_Vita::CreateTexture(
 	if (img == NULL || img->pixels == NULL)
 		return 0;
 
-	RageSurface *conv = CreateSurface(img->w, img->h, 32,
-		VITA_TEX_RMASK, VITA_TEX_GMASK, VITA_TEX_BMASK, VITA_TEX_AMASK);
-	RageSurfaceUtils::Blit(img, conv, img->w, img->h);
+	/* Fast path, same rule as UpdateTexture: most theme art already arrives
+	 * as 32-bit RGBA, so converting it through a second full-size surface
+	 * only allocated and copied another 1-4 MB per texture. That churn
+	 * fragmented the CPU heap and made the upload wait on memory instead of
+	 * on the GPU. Only the row packing is still needed when the surface
+	 * pitch is padded. */
+	RageSurface *conv = NULL;
+	const RageSurface *src = img;
+	const RageSurfaceFormat *fmt = img->format;
+#if defined(VITA)
+	/* Large song backgrounds and option-panel art are commonly 256x256 or
+	 * larger. Keep small HUD glyphs at full precision, but use the Vita's
+	 * packed 16-bit format for large images to avoid texture-memory stalls. */
+	const bool bCompactLargeTexture = img->w >= 256 && img->h >= 256;
+#else
+	const bool bCompactLargeTexture = false;
+#endif
+	if (bCompactLargeTexture)
+	{
+		conv = CreateSurface(img->w, img->h, 16,
+			0xF000, 0x0F00, 0x00F0, 0x000F);
+		RageSurfaceUtils::Blit(img, conv, img->w, img->h);
+		src = conv;
+	}
+	const bool bDirect = (fmt != NULL && fmt->BitsPerPixel == 32 &&
+		fmt->Mask[0] == VITA_TEX_RMASK && fmt->Mask[1] == VITA_TEX_GMASK &&
+		fmt->Mask[2] == VITA_TEX_BMASK && fmt->Mask[3] == VITA_TEX_AMASK &&
+		fmt->palette == NULL);
+	if (!bCompactLargeTexture && !bDirect)
+	{
+		conv = CreateSurface(img->w, img->h, 32,
+			VITA_TEX_RMASK, VITA_TEX_GMASK, VITA_TEX_BMASK, VITA_TEX_AMASK);
+		RageSurfaceUtils::Blit(img, conv, img->w, img->h);
+		src = conv;
+	}
+
+	const int w = src->w;
+	const int h = src->h;
+	if (w <= 0 || h <= 0)
+	{
+		delete conv;
+		return 0;
+	}
+	const bool bPacked16 = bCompactLargeTexture;
+	const int rowBytes = w * (bPacked16 ? 2 : 4);
+	const uint8_t *pixels = src->pixels;
+	if (src->pitch != rowBytes)
+	{
+		/* GL reads rows as w*4 contiguous bytes (UNPACK_ALIGNMENT 1). */
+		if ((int)m_UploadBuf.size() < rowBytes * h)
+			m_UploadBuf.resize((size_t)rowBytes * h);
+		uint8_t *dst = &m_UploadBuf[0];
+		const uint8_t *row = src->pixels;
+		for (int y = 0; y < h; ++y)
+		{
+			memcpy(dst, row, rowBytes);
+			dst += rowBytes;
+			row += src->pitch;
+		}
+		pixels = &m_UploadBuf[0];
+	}
 
 	GLuint tex = 0;
 	FlushBatch(); /* the upload rebinds GL_TEXTURE_2D for its own texture */
@@ -530,18 +596,35 @@ unsigned RageDisplay_Vita::CreateTexture(
 	m_GlBoundTex = (unsigned)tex;
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glGetError(); /* clear stale flag: attribute only fresh errors */
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, conv->w, conv->h, 0,
-		GL_RGBA, GL_UNSIGNED_BYTE, conv->pixels);
+	VitaHangWatch::Texture( "tex-create", w, h );
+#if defined(VITA)
+	const long long tUpload = (long long)sceKernelGetSystemTimeWide();
+#endif
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0,
+		GL_RGBA, bPacked16 ? GL_UNSIGNED_SHORT_4_4_4_4 : GL_UNSIGNED_BYTE,
+		pixels);
 	{
+#if defined(VITA)
+		/* A 512x512 upload normally costs a few milliseconds. When it takes
+		 * a frame or more, vitaGL is out of texture memory and is evicting
+		 * live textures - which the engine never re-uploads, so they sample
+		 * as black until the game restarts. Log the live count so the
+		 * pressure is measured instead of guessed. */
+		const long long iUploadUs =
+			(long long)sceKernelGetSystemTimeWide() - tUpload;
+		if( iUploadUs > 100000 )
+			LOG->Info("RageDisplay_Vita: CreateTexture %dx%d took %lldms, %u live textures",
+				w, h, iUploadUs / 1000, (unsigned)m_Textures.size());
+#endif
 		/* Pinpoint texture-upload GL errors (e.g. the intermittent
 		 * GL_INVALID_ENUM seen on busy screens) with dimensions. */
 		GLenum e = glGetError();
 		if( e != GL_NO_ERROR )
 			LOG->Info("RageDisplay_Vita: CreateTexture %dx%d glGetError=0x%x",
-				conv->w, conv->h, (unsigned)e);
+				w, h, (unsigned)e);
 	}
 	m_TexUploads++;
-	m_TexUploadBytes += (long)conv->w * (long)conv->h * 4;
+	m_TexUploadBytes += (long)w * (long)h * 4;
 	delete conv;
 
 	m_Textures.insert(tex);
@@ -602,6 +685,7 @@ void RageDisplay_Vita::UpdateTexture(
 	m_WrapTex = 0; m_FiltTex = 0; /* params unknown after a rebuild */
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	glGetError(); /* clear stale flag: attribute only fresh errors */
+	VitaHangWatch::Texture( "tex-update", width, height );
 	glTexSubImage2D(GL_TEXTURE_2D, 0, xoffset, yoffset, width, height,
 		GL_RGBA, GL_UNSIGNED_BYTE, &m_UploadBuf[0]);
 	{

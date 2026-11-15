@@ -15,21 +15,33 @@
 #include <psp2/sysmodule.h>
 
 /* sceLiveArea* lives in libSceLiveArea_stub.a. This VitaSDK does not ship
- * psp2/livearea.h, so declare the one entry point we use (SceInt32 -> int,
+ * psp2/livearea.h, so declare the entry point we use (SceInt32 -> int,
  * enum SceLiveAreaTargetType -> int; both are 32-bit on ARM). */
 extern "C" {
-int sceLiveAreaUpdateFrameSync( const char *format_version, const char *frame_xml,
+int sceLiveAreaUpdateFrameAsync( const char *format_version, const char *frame_xml,
 	int frame_xml_length, const char *contents_path, int target_type );
 }
 
 #define VITA_LIVEAREA_CONTENTS   "app0:sce_sys/livearea/contents"
 #define VITA_LIVEAREA_FORMAT     "01.00"
-#define VITA_LIVEAREA_MAX        8
+/* The browser style exposes frame1..frame8, but the last two rows of that
+ * column run under the page fold, so only six entries are kept and drawn;
+ * the remaining frames are cleared so a stale seventh/eighth row cannot
+ * linger from an older build. */
+#define VITA_LIVEAREA_FRAMES     8
+#define VITA_LIVEAREA_MAX        6
 #define VITA_LIVEAREA_PATH       "ux0:data/stepmania-5.0/Save/LiveAreaRecent.txt"
 #define VITA_LIVEAREA_ROW        "row.png"
 #define VITA_LIVEAREA_TITLE_W    18
 #define VITA_LIVEAREA_ARTIST_W   12
 #define VITA_LIVEAREA_ROW_W      40
+/* Narrower clip while the grade badge sits at the right end of the row. */
+#define VITA_LIVEAREA_ROW_W_ICON 34
+/* Grade badges are baked into the row art instead of being a second <image>
+ * in the same liveitem: one image per row is the shape the shell is known to
+ * render. The capsule is 472x48 and the badge slot is 40x40 with a 14px
+ * right inset and a 4px top inset (x 418..458, y 4..44). */
+#define VITA_LIVEAREA_ROW_BADGE  "row-grade-%s.png"
 
 static RString XmlEscape( const RString &sIn )
 {
@@ -70,6 +82,27 @@ static RString FitRight( const RString &sIn, size_t iW )
 	while( sOut.size() < iW )
 		sOut = " " + sOut;
 	return sOut;
+}
+
+/* Row art with the grade badge baked in, keyed by the stored grade string
+ * (GradeToString output). The letters match the old step-SM grade display, so
+ * the art is easy to tell apart. An empty result means "no badged row". */
+static RString GradeRowArt( const RString &sGradeIn )
+{
+	RString s = sGradeIn;
+	s.MakeUpper();
+	const char *szLetter = NULL;
+	if( s == "TIER01" )      szLetter = "aaaa";
+	else if( s == "TIER02" ) szLetter = "aaa";
+	else if( s == "TIER03" ) szLetter = "aa";
+	else if( s == "TIER04" ) szLetter = "a";
+	else if( s == "TIER05" ) szLetter = "b";
+	else if( s == "TIER06" ) szLetter = "c";
+	else if( s == "TIER07" ) szLetter = "d";
+	else if( s == "FAILED" ) szLetter = "f";
+	if( szLetter == NULL )
+		return "";
+	return ssprintf( VITA_LIVEAREA_ROW_BADGE, szLetter );
 }
 
 /* Splits "Title\tArtist\tGrade\tScore" into its fields (missing fields are
@@ -154,32 +187,42 @@ static void PushRow( int iRow, bool bHasEntry, const RString &sLine )
 		RString vFields[4];
 		SplitEntry( sLine, vFields );
 
+		RString sRowArt = GradeRowArt( vFields[2] );
+		const bool bBadge = !sRowArt.empty();
+		if( !bBadge )
+			sRowArt = VITA_LIVEAREA_ROW;
+
 		RString sText = ssprintf( "%u. ", (unsigned)iRow );
 		sText += FitLeft( vFields[0], VITA_LIVEAREA_TITLE_W );
 		if( !vFields[1].empty() )
 			sText += " - " + FitLeft( vFields[1], VITA_LIVEAREA_ARTIST_W );
-		sText = FitLeft( sText, VITA_LIVEAREA_ROW_W );
-
-		const RString sGrade = FitRight(
-			vFields[2].empty() ? RString("?") : vFields[2], 4 );
+		sText = FitLeft( sText, bBadge ? VITA_LIVEAREA_ROW_W_ICON : VITA_LIVEAREA_ROW_W );
 
 		sXml += "<image align=\"center\" origin=\"frame\" valign=\"center\">"
-		        VITA_LIVEAREA_ROW "</image>\n";
+		        + sRowArt + "</image>\n";
+
 		sXml += "<text origin=\"frame\" align=\"left\" valign=\"center\" "
 		        "text-valign=\"center\" line-align=\"left\" margin-left=\"14\" "
 		        "ellipsis=\"on\" word-wrap=\"off\" line-break=\"off\">\n";
 		sXml += "<str color=\"#ffffff\" size=\"16\" shadow=\"on\">"
 		        + XmlEscape( sText ) + "</str>\n";
-		sXml += "<str color=\"#ffd24d\" size=\"16\" bold=\"on\" shadow=\"on\">"
-		        + XmlEscape( sGrade ) + "</str>\n";
+		if( !bBadge )
+		{
+			/* No badge art yet: keep the grade as text so the row is not
+			 * left without one. */
+			const RString sGrade = FitRight(
+				vFields[2].empty() ? RString("?") : vFields[2], 4 );
+			sXml += "<str color=\"#ffd24d\" size=\"16\" bold=\"on\" shadow=\"on\">"
+			        + XmlEscape( sGrade ) + "</str>\n";
+		}
 		sXml += "</text>\n";
 	}
 
 	sXml += "</liveitem>\n</frame>\n";
 
-	/* SCE_LIVEAREA_TARGET_TYPE_NORMAL == 0. SceShell applies the update
-	 * asynchronously; the return value only says whether it was accepted. */
-	int iRet = sceLiveAreaUpdateFrameSync( VITA_LIVEAREA_FORMAT, sXml.c_str(),
+	/* SCE_LIVEAREA_TARGET_TYPE_NORMAL == 0. The asynchronous API prevents
+	 * the shell update from blocking the game thread during scene changes. */
+	int iRet = sceLiveAreaUpdateFrameAsync( VITA_LIVEAREA_FORMAT, sXml.c_str(),
 		(int)sXml.size(), VITA_LIVEAREA_CONTENTS, 0 );
 	LOG->Trace( "VitaLiveArea: frame%d -> 0x%08x (%d bytes)",
 		iRow, (unsigned)iRet, (int)sXml.size() );
@@ -194,9 +237,11 @@ static void PushFrame( const vector<RString> &vLines )
 		s_bModuleLoaded = true;
 	}
 
-	for( int i = 0; i < VITA_LIVEAREA_MAX; ++i )
+	/* Every frame is rewritten, including the two that no longer carry a row,
+	 * so the shell never keeps a seventh/eighth entry from a previous push. */
+	for( int i = 0; i < VITA_LIVEAREA_FRAMES; ++i )
 	{
-		const bool bHasEntry = i < (int)vLines.size();
+		const bool bHasEntry = i < VITA_LIVEAREA_MAX && i < (int)vLines.size();
 		PushRow( i + 1, bHasEntry, bHasEntry ? vLines[i] : RString("") );
 	}
 }

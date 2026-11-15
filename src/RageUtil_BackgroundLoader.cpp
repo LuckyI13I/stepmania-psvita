@@ -14,7 +14,11 @@
  * just been read--can cause long delays if the disk is in use. */
 static const bool g_bWriteToCache = true;
 
+#ifdef VITA
+static const bool g_bEnableBackgroundLoading = true;
+#else
 static const bool g_bEnableBackgroundLoading = false;
+#endif
 
 BackgroundLoader::BackgroundLoader():
 	m_StartSem( "BackgroundLoaderSem" ),
@@ -233,8 +237,7 @@ void BackgroundLoader::Abort()
 	LockMut( m_Mutex );
 
 	/* Clear any pending requests. */
-	while( !GetRequest().empty() )
-		;
+	m_CacheRequests.clear();
 
 	/* Clear any previously finished requests. */
 	while( m_FinishedRequests.size() )
