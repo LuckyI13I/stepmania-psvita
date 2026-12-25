@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build packs.json for the StepMania 5 PS Vita pack browser.
 
-Queries the StepMania Online pack catalogue, resolves the direct .zip mirror
+Queries the StepMania Online pack catalogue, resolves the direct .zip download
 URL for every curated pack and (by default) verifies that the archive is
 reachable before writing the index.
 
@@ -22,6 +22,11 @@ import urllib.parse
 import urllib.request
 
 API_URL = "https://stepmaniaonline.net/api/packs/datatables"
+# StepMania Online serves the archive straight from Cloudflare. The old
+# /download/mirror/{id}/ endpoint redirects to a third-party host
+# (mirror.reenigne.net) whose name does not resolve on every network, so it
+# is only kept as an optional fallback in "mirrors".
+DOWNLOAD_URL = "https://stepmaniaonline.net/download/pack/{pack_id}/"
 MIRROR_URL = "https://stepmaniaonline.net/download/mirror/{pack_id}/"
 USER_AGENT = "StepMania5-Vita/1.0 (+packs.json builder)"
 
@@ -127,6 +132,15 @@ def human_size(size):
     return "%d B" % size
 
 
+def resolve_download(pack_id):
+    url = DOWNLOAD_URL.format(pack_id=pack_id)
+    request = urllib.request.Request(
+        url, method="HEAD", headers={"User-Agent": USER_AGENT}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return response.geturl(), response.status, response.headers
+
+
 def resolve_mirror(pack_id):
     url = MIRROR_URL.format(pack_id=pack_id)
     request = urllib.request.Request(
@@ -152,17 +166,29 @@ def build(verify):
     for pack_id, term in CURATED_PACKS:
         try:
             pack = lookup_pack(pack_id, term)
-            url, status, headers = resolve_mirror(pack_id)
+            url, status, headers = resolve_download(pack_id)
             length = int(headers.get("Content-Length") or 0)
         except Exception as error:
             print("skip %-5d %s: %s" % (pack_id, term, error), file=sys.stderr)
             skipped.append(pack_id)
             continue
 
-        if status != 200 or not url.lower().endswith(".zip"):
-            print("skip %-5d %s: mirror gave %s %s" % (pack_id, term, status, url), file=sys.stderr)
+        if status != 200 or "zip" not in headers.get("Content-Type", "").lower():
+            print("skip %-5d %s: download gave %s %s" % (pack_id, term, status, url), file=sys.stderr)
             skipped.append(pack_id)
             continue
+
+        mirrors = []
+        try:
+            mirror_url, mirror_status, mirror_headers = resolve_mirror(pack_id)
+            if (
+                mirror_status == 200
+                and mirror_url != url
+                and mirror_url.lower().endswith(".zip")
+            ):
+                mirrors.append(mirror_url)
+        except Exception:
+            pass
 
         if verify:
             try:
@@ -204,6 +230,7 @@ def build(verify):
                 "sizeLabel": human_size(size),
                 "date": pack["date"],
                 "url": url,
+                "mirrors": mirrors,
                 "group": pack["name"],
             }
         )

@@ -30,7 +30,10 @@ Bodies are capped at 8 MB, and the full catalogue is written minified
   "meterRange": "1-13",
   "meterMin": 1,
   "meterMax": 13,
-  "url": "https://mirror.reenigne.net/simfiles/In%20The%20Groove.zip",
+  "url": "https://stepmaniaonline.net/download/pack/2088/",
+  "mirrors": [
+    "https://mirror.reenigne.net/simfiles/In%20The%20Groove.zip"
+  ],
   "group": "In The Groove",
   "banner": "https://stepmaniaonline.net/media/images/packs/fd64f8ff368fd98451fd6c27fcca44e02a8fb0d2.png"
 }
@@ -46,9 +49,17 @@ Bodies are capped at 8 MB, and the full catalogue is written minified
 | `songs` | number \| null | number of songs in the pack |
 | `meterRange` | string \| null | `min-max` chart meter, all styles combined |
 | `meterMin` / `meterMax` | number \| null | same values as numbers |
-| `url` | string | direct ZIP download |
+| `url` | string | primary ZIP download: `https://stepmaniaonline.net/download/pack/<id>/` (Cloudflare) |
+| `mirrors` | array \| null | optional fallback URLs tried if the primary download fails |
 | `group` | string | folder name under `Songs/`, unique per pack |
 | `banner` | string \| null | direct banner image URL; `null` when the site has none |
+
+The launcher tries `url` first, then every entry in `mirrors`, then the
+canonical `https://stepmaniaonline.net/download/pack/<id>/` derived from `id`.
+A host that cannot be resolved (curl error 6) or refuses the transfer
+therefore does not block the install; if the system resolver fails, the
+launcher also resolves the host through DNS-over-HTTPS and retries with the
+resolved IP (`CURLOPT_RESOLVE`).
 
 ## Regenerating
 

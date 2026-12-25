@@ -6,6 +6,11 @@
 
 struct PackEntry
 {
+	/* Indexes may carry a numeric catalogue id and explicit fallback URLs.
+	 * The id also lets InstallEntry derive the StepMania Online download URL
+	 * when an older index points at a mirror that does not resolve. */
+	int iId;
+	std::vector<std::string> vAltUrls;
 	std::string sName;
 	std::string sUrl;
 	std::string sGroup;   /* destination folder under Songs/ */

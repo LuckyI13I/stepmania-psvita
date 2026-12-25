@@ -2,6 +2,7 @@
 #include "LauncherUtil.h"
 
 #include <curl/curl.h>
+#include "json/json.h"
 
 #include <psp2/sysmodule.h>
 #include <psp2/net/net.h>
@@ -10,6 +11,7 @@
 #include <psp2/kernel/threadmgr.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 namespace
@@ -105,15 +107,154 @@ namespace
 		if( iDlTotal > 0 )
 			pSink->iTotal = (long long)iDlTotal;
 		if( !pSink->pfn( pSink->pUser, (long long)iDlNow, pSink->iTotal ) )
+		{
+			/* The transfer has to be reported as cancelled, not as a generic
+			 * aborted callback, so the installer does not try a mirror. */
+			pSink->bCancel = true;
 			return 1;
+		}
 		return 0;
+	}
+
+	size_t DohWrite( char *pData, size_t iSize, size_t iCount, void *pUser )
+	{
+		std::string *pStr = (std::string *)pUser;
+		const size_t iLen = iSize * iCount;
+		if( pStr->size() + iLen > 64 * 1024 )
+			return 0;
+		pStr->append( pData, iLen );
+		return iLen;
+	}
+
+	bool SplitUrlHost( const std::string &sUrl, std::string &sHost, int &iPort )
+	{
+		const size_t iScheme = sUrl.find( "://" );
+		if( iScheme == std::string::npos )
+			return false;
+		const bool bHttps = LauncherUtil::Lower( sUrl.substr( 0, iScheme ) ) == "https";
+		iPort = bHttps ? 443 : 80;
+		const size_t iStart = iScheme + 3;
+		const size_t iEnd = sUrl.find_first_of( "/?#", iStart );
+		std::string sAuthority = sUrl.substr( iStart,
+			iEnd == std::string::npos ? std::string::npos : iEnd - iStart );
+		const size_t iAt = sAuthority.find_last_of( '@' );
+		if( iAt != std::string::npos )
+			sAuthority = sAuthority.substr( iAt + 1 );
+		const size_t iColon = sAuthority.find_last_of( ':' );
+		if( iColon != std::string::npos )
+		{
+			sHost = sAuthority.substr( 0, iColon );
+			iPort = atoi( sAuthority.substr( iColon + 1 ).c_str() );
+		}
+		else
+		{
+			sHost = sAuthority;
+		}
+		return !sHost.empty() && iPort > 0 && sHost.find( ':' ) == std::string::npos;
+	}
+
+	bool IsIpv4( const std::string &sIp )
+	{
+		int iParts = 0;
+		int iValue = 0;
+		bool bDigits = false;
+		for( size_t i = 0; i <= sIp.size(); ++i )
+		{
+			const char c = i < sIp.size() ? sIp[i] : '.';
+			if( c >= '0' && c <= '9' )
+			{
+				iValue = iValue * 10 + ( c - '0' );
+				bDigits = true;
+				if( iValue > 255 )
+					return false;
+			}
+			else if( c == '.' )
+			{
+				if( !bDigits )
+					return false;
+				++iParts;
+				iValue = 0;
+				bDigits = false;
+			}
+			else
+			{
+				return false;
+			}
+		}
+		return iParts == 4;
+	}
+
+	/* Some networks answer gitHub fine yet refuse to resolve other names (the
+	 * pack mirror being the usual victim). When the system resolver gives up,
+	 * ask a DNS-over-HTTPS endpoint for an A record and pin it with
+	 * CURLOPT_RESOLVE so TLS still verifies the original hostname. */
+	bool ResolveViaDoh( const std::string &sHost, bool bVerify, std::string &sIp )
+	{
+		static const char *kEndpoints[] = {
+			"https://cloudflare-dns.com/dns-query?name=",
+			"https://dns.google/resolve?name=",
+		};
+		for( size_t iEndpoint = 0; iEndpoint < sizeof(kEndpoints) / sizeof(kEndpoints[0]); ++iEndpoint )
+		{
+			const std::string sUrl = std::string( kEndpoints[iEndpoint] ) + sHost + "&type=A";
+			CURL *pHandle = curl_easy_init();
+			if( pHandle == NULL )
+				return false;
+			std::string sBody;
+			struct curl_slist *pHeaders = NULL;
+			pHeaders = curl_slist_append( pHeaders, "Accept: application/dns-json" );
+			curl_easy_setopt( pHandle, CURLOPT_URL, sUrl.c_str() );
+			curl_easy_setopt( pHandle, CURLOPT_USERAGENT, "StepMania5-Vita/1.0" );
+			curl_easy_setopt( pHandle, CURLOPT_HTTPHEADER, pHeaders );
+			curl_easy_setopt( pHandle, CURLOPT_FOLLOWLOCATION, 1L );
+			curl_easy_setopt( pHandle, CURLOPT_CONNECTTIMEOUT, 6L );
+			curl_easy_setopt( pHandle, CURLOPT_TIMEOUT, 10L );
+			curl_easy_setopt( pHandle, CURLOPT_NOSIGNAL, 1L );
+			curl_easy_setopt( pHandle, CURLOPT_WRITEFUNCTION, DohWrite );
+			curl_easy_setopt( pHandle, CURLOPT_WRITEDATA, &sBody );
+			curl_easy_setopt( pHandle, CURLOPT_SSL_VERIFYPEER, bVerify ? 1L : 0L );
+			curl_easy_setopt( pHandle, CURLOPT_SSL_VERIFYHOST, bVerify ? 2L : 0L );
+			const std::string sCa = bVerify ? PickCaBundle() : std::string();
+			if( !sCa.empty() )
+				curl_easy_setopt( pHandle, CURLOPT_CAINFO, sCa.c_str() );
+			const CURLcode rc = curl_easy_perform( pHandle );
+			curl_slist_free_all( pHeaders );
+			curl_easy_cleanup( pHandle );
+			if( rc != CURLE_OK || sBody.empty() )
+				continue;
+
+			Json::Value root;
+			Json::Reader reader;
+			if( !reader.parse( sBody, root ) || !root.isObject() )
+				continue;
+			const Json::Value &vAnswers = root["Answer"];
+			if( !vAnswers.isArray() )
+				continue;
+			for( unsigned i = 0; i < (unsigned)vAnswers.size(); ++i )
+			{
+				const Json::Value &answer = vAnswers[i];
+				if( answer.get( "type", 0 ).asInt() != 1 )
+					continue;
+				const std::string sData = answer.get( "data", "" ).asString();
+				if( IsIpv4( sData ) )
+				{
+					sIp = sData;
+					LauncherUtil::Log( "http: DoH resolved %s to %s", sHost.c_str(), sIp.c_str() );
+					return true;
+				}
+			}
+		}
+		LauncherUtil::Log( "http: DoH could not resolve %s", sHost.c_str() );
+		return false;
 	}
 
 	/* Returns 0 on success, 1 when the request failed for another reason and 2
 	 * when TLS verification is the suspect. iAttempt > 0 forces a fresh TCP
-	 * connection so a retry does not land on the same broken socket. */
+	 * connection so a retry does not land on the same broken socket. A
+	 * non-empty sResolve pins the host to an IP ("host:port:ip"). */
 	int RunTransfer( const std::string &sUrl, Sink &sink, bool bVerify, std::string &sError,
-		int iAttempt = 0, int *piCurlCode = NULL )
+		int iAttempt = 0, int *piCurlCode = NULL,
+		const std::string &sResolve = std::string() )
 	{
 		CURL *pHandle = curl_easy_init();
 		if( pHandle == NULL )
@@ -141,6 +282,12 @@ namespace
 			curl_easy_setopt( pHandle, CURLOPT_FRESH_CONNECT, 1L );
 			curl_easy_setopt( pHandle, CURLOPT_FORBID_REUSE, 1L );
 		}
+		struct curl_slist *pResolve = NULL;
+		if( !sResolve.empty() )
+		{
+			pResolve = curl_slist_append( pResolve, sResolve.c_str() );
+			curl_easy_setopt( pHandle, CURLOPT_RESOLVE, pResolve );
+		}
 		curl_easy_setopt( pHandle, CURLOPT_WRITEFUNCTION,
 			sink.pStr != NULL ? WriteToString : WriteToFile );
 		curl_easy_setopt( pHandle, CURLOPT_WRITEDATA, &sink );
@@ -158,6 +305,7 @@ namespace
 		const CURLcode rc = curl_easy_perform( pHandle );
 		long iCode = 0;
 		curl_easy_getinfo( pHandle, CURLINFO_RESPONSE_CODE, &iCode );
+		curl_slist_free_all( pResolve );
 		curl_easy_cleanup( pHandle );
 		if( piCurlCode != NULL )
 			*piCurlCode = (int)rc;
@@ -333,10 +481,11 @@ bool LauncherHttp::GetToString( const std::string &sUrl, std::string &sOut, std:
 	int iRes = 1;
 	int iCurl = 0;
 	int iAttempt = 0;
+	std::string sResolve;
 	for( ;; )
 	{
 		ResetSink( sink );
-		iRes = RunTransfer( sUrl, sink, bVerify, sError, iAttempt, &iCurl );
+		iRes = RunTransfer( sUrl, sink, bVerify, sError, iAttempt, &iCurl, sResolve );
 		if( iRes == 0 )
 			break;
 		if( iRes == 2 && bVerify )
@@ -344,6 +493,18 @@ bool LauncherHttp::GetToString( const std::string &sUrl, std::string &sOut, std:
 			LauncherUtil::Log( "http: retrying without certificate verification" );
 			bVerify = false;
 			continue;
+		}
+		if( iRes == 1 && iCurl == 6 && sResolve.empty() )
+		{
+			std::string sHost, sIp;
+			int iPort = 0;
+			if( SplitUrlHost( sUrl, sHost, iPort ) && ResolveViaDoh( sHost, bVerify, sIp ) )
+			{
+				char szPin[512];
+				snprintf( szPin, sizeof(szPin), "%s:%d:%s", sHost.c_str(), iPort, sIp.c_str() );
+				sResolve = szPin;
+				continue;
+			}
 		}
 		if( iRes == 1 && IsTransient( iCurl ) && iAttempt < 2 )
 		{
@@ -397,6 +558,7 @@ bool LauncherHttp::GetToFile( const std::string &sUrl, const std::string &sFile,
 	int iRes = 1;
 	int iCurl = 0;
 	int iAttempt = 0;
+	std::string sResolve;
 	for( ;; )
 	{
 		if( iAttempt > 0 )
@@ -414,7 +576,7 @@ bool LauncherHttp::GetToFile( const std::string &sUrl, const std::string &sFile,
 		sink.iFd = fd;
 		sink.iTotal = iTotalHint;
 		ResetSink( sink );
-		iRes = RunTransfer( sUrl, sink, bVerify, sError, iAttempt, &iCurl );
+		iRes = RunTransfer( sUrl, sink, bVerify, sError, iAttempt, &iCurl, sResolve );
 		if( iRes == 0 )
 			break;
 		if( iRes == 2 && bVerify )
@@ -423,6 +585,18 @@ bool LauncherHttp::GetToFile( const std::string &sUrl, const std::string &sFile,
 			bVerify = false;
 			++iAttempt;
 			continue;
+		}
+		if( iRes == 1 && iCurl == 6 && sResolve.empty() )
+		{
+			std::string sHost, sIp;
+			int iPort = 0;
+			if( SplitUrlHost( sUrl, sHost, iPort ) && ResolveViaDoh( sHost, bVerify, sIp ) )
+			{
+				char szPin[512];
+				snprintf( szPin, sizeof(szPin), "%s:%d:%s", sHost.c_str(), iPort, sIp.c_str() );
+				sResolve = szPin;
+				continue;
+			}
 		}
 		if( iRes == 1 && IsTransient( iCurl ) && iAttempt < 2 )
 		{

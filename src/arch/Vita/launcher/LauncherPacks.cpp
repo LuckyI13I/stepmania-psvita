@@ -63,6 +63,30 @@ namespace
 		return sPath.substr( 0, iSlash );
 	}
 
+	/* Canonical StepMania Online download URL for a catalogue entry. The site
+	 * serves the archive straight from Cloudflare, which keeps working when a
+	 * third-party mirror hostname does not resolve on the player's network. */
+	std::string PackDownloadUrl( int iId )
+	{
+		char szUrl[96];
+		snprintf( szUrl, sizeof(szUrl), "https://stepmaniaonline.net/download/pack/%d/", iId );
+		return szUrl;
+	}
+
+	/* Mirrors are tried in addition to the primary URL, in order, without
+	 * duplicates and ignoring anything that is not http(s). */
+	void AddUniqueUrl( std::vector<std::string> &vUrls, const std::string &sUrl )
+	{
+		if( sUrl.empty() )
+			return;
+		if( !StartsWithNoCase( sUrl, "http://" ) && !StartsWithNoCase( sUrl, "https://" ) )
+			return;
+		for( size_t i = 0; i < vUrls.size(); ++i )
+			if( vUrls[i] == sUrl )
+				return;
+		vUrls.push_back( sUrl );
+	}
+
 	/* Extraction sink for mz_zip_reader_extract_to_callback. Large songs pack
 	 * files worth tens of megabytes; writing them through this callback lets
 	 * the UI pump between 2 MB chunks instead of freezing for the whole file. */
@@ -195,6 +219,7 @@ bool LauncherPacks::Fetch( const std::string &sUrl, const char *szStage,
 			continue;
 
 		PackEntry p;
+		p.iId = e["id"].isNumeric() ? e["id"].asInt() : 0;
 		p.sName = e.get( "name", e.get( "title", "" ) ).asString();
 		p.sUrl = e.get( "url", "" ).asString();
 		if( p.sUrl.empty() )
@@ -219,6 +244,12 @@ bool LauncherPacks::Fetch( const std::string &sUrl, const char *szStage,
 		p.sDate = e.get( "date", "" ).asString();
 		p.iSongs = e["songs"].isNumeric() ? e["songs"].asInt() : 0;
 		p.bInstalled = false;
+		if( e["mirrors"].isArray() )
+		{
+			for( unsigned m = 0; m < (unsigned)e["mirrors"].size(); ++m )
+				if( e["mirrors"][m].isString() )
+					AddUniqueUrl( p.vAltUrls, e["mirrors"][m].asString() );
+		}
 
 		vPacks.push_back( p );
 	}
@@ -288,14 +319,45 @@ bool LauncherPacks::InstallEntry( PackEntry &pack, std::string &sError )
 
 	LauncherUtil::Mkdirs( LauncherUtil::DataPath( "Downloads" ) );
 
-	LauncherUtil::Log( "packs: installing '%s' from %s", pack.sName.c_str(), pack.sUrl.c_str() );
-	const long long iHint = (long long)( pack.fSizeMB * 1024.0 * 1024.0 );
-	if( !LauncherHttp::GetToFile( pack.sUrl, sZip, &LauncherPacks::ProgressThunk, this,
-			sError, iHint ) )
+	/* Primary URL first, then any mirrors from the index, then the StepMania
+	 * Online download URL derived from the catalogue id. A host that cannot
+	 * be resolved (curl error 6) or refuses the transfer must not strand the
+	 * player when the same archive is reachable elsewhere. */
+	std::vector<std::string> vUrls;
+	AddUniqueUrl( vUrls, pack.sUrl );
+	for( size_t i = 0; i < pack.vAltUrls.size(); ++i )
+		AddUniqueUrl( vUrls, pack.vAltUrls[i] );
+	if( pack.iId > 0 )
+		AddUniqueUrl( vUrls, PackDownloadUrl( pack.iId ) );
+
+	if( vUrls.empty() )
 	{
-		LauncherUtil::Log( "packs: download failed: %s", sError.c_str() );
+		sError = "this pack has no download URL";
 		return false;
 	}
+
+	LauncherUtil::Log( "packs: installing '%s' (%d url%s)", pack.sName.c_str(),
+		(int)vUrls.size(), vUrls.size() == 1 ? "" : "s" );
+	const long long iHint = (long long)( pack.fSizeMB * 1024.0 * 1024.0 );
+	bool bDownloaded = false;
+	for( size_t i = 0; i < vUrls.size(); ++i )
+	{
+		LauncherUtil::Log( "packs: try %s", vUrls[i].c_str() );
+		if( LauncherHttp::GetToFile( vUrls[i], sZip, &LauncherPacks::ProgressThunk, this,
+				sError, iHint ) )
+		{
+			bDownloaded = true;
+			break;
+		}
+		if( sError == "cancelled" )
+		{
+			LauncherUtil::Log( "packs: download cancelled" );
+			return false;
+		}
+		LauncherUtil::Log( "packs: download failed: %s", sError.c_str() );
+	}
+	if( !bDownloaded )
+		return false;
 
 	Pump( "Unpacking", -1.0f, 0, -1 );
 	if( !Extract( sZip, sFolder, sError ) )

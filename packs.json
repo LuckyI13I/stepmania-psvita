@@ -9,7 +9,10 @@
     "meterRange": "1-9",
     "meterMin": 1,
     "meterMax": 9,
-    "url": "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%20(AC)%20(JP).zip",
+    "url": "https://stepmaniaonline.net/download/pack/1098/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%20(AC)%20(JP).zip"
+    ],
     "group": "Dance Dance Revolution (AC) (JP)",
     "banner": "https://stepmaniaonline.net/media/images/packs/4d22211b0cfe7370f88e2d89b258ff85e7e05fb1.png"
   },
@@ -23,7 +26,10 @@
     "meterRange": "1-9",
     "meterMin": 1,
     "meterMax": 9,
-    "url": "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%202ndMIX%20(AC)%20(JP).zip",
+    "url": "https://stepmaniaonline.net/download/pack/1102/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%202ndMIX%20(AC)%20(JP).zip"
+    ],
     "group": "Dance Dance Revolution 2ndMIX (AC) (JP)",
     "banner": "https://stepmaniaonline.net/media/images/packs/51c39c9f58224b77ee67eae7db01835ce80e0911.png"
   },
@@ -37,7 +43,10 @@
     "meterRange": "1-9",
     "meterMin": 1,
     "meterMax": 9,
-    "url": "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%203rdMIX%20(AC)%20(JP).zip",
+    "url": "https://stepmaniaonline.net/download/pack/1105/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%203rdMIX%20(AC)%20(JP).zip"
+    ],
     "group": "Dance Dance Revolution 3rdMIX (AC) (JP)",
     "banner": "https://stepmaniaonline.net/media/images/packs/d821081deeeeeca9aaa8e2ba58615848f1adb20f.png"
   },
@@ -51,7 +60,10 @@
     "meterRange": "1-18",
     "meterMin": 1,
     "meterMax": 18,
-    "url": "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%204thMIX%20(AC)%20(JP).zip",
+    "url": "https://stepmaniaonline.net/download/pack/9750/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%204thMIX%20(AC)%20(JP).zip"
+    ],
     "group": "Dance Dance Revolution 4thMIX (AC) (JP)",
     "banner": "https://stepmaniaonline.net/media/images/packs/5bb8f91e2e84ca0e8fb2aca1a86f30c80eb0eaae.png"
   },
@@ -65,7 +77,10 @@
     "meterRange": "1-12",
     "meterMin": 1,
     "meterMax": 12,
-    "url": "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%203rdMIX%20PLUS%20(AC)%20(JP).zip",
+    "url": "https://stepmaniaonline.net/download/pack/1106/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%203rdMIX%20PLUS%20(AC)%20(JP).zip"
+    ],
     "group": "Dance Dance Revolution 3rdMIX PLUS (AC) (JP)",
     "banner": "https://stepmaniaonline.net/media/images/packs/0c530722e6ff8d8c784f8a7711cc908426260ef0.png"
   },
@@ -79,7 +94,10 @@
     "meterRange": "1-9",
     "meterMin": 1,
     "meterMax": 9,
-    "url": "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%204thMIX%20PLUS%20(AC)%20(JP).zip",
+    "url": "https://stepmaniaonline.net/download/pack/1107/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Dance%20Dance%20Revolution%204thMIX%20PLUS%20(AC)%20(JP).zip"
+    ],
     "group": "Dance Dance Revolution 4thMIX PLUS (AC) (JP)",
     "banner": "https://stepmaniaonline.net/media/images/packs/9ff06c23800ad88d2ae2ea5af953d371dd27070c.png"
   },
@@ -93,7 +111,10 @@
     "meterRange": "1-10",
     "meterMin": 1,
     "meterMax": 10,
-    "url": "https://mirror.reenigne.net/simfiles/DDR%201st%20Mix%20to%20EXTREME.zip",
+    "url": "https://stepmaniaonline.net/download/pack/796/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/DDR%201st%20Mix%20to%20EXTREME.zip"
+    ],
     "group": "DDR 1st Mix to EXTREME",
     "banner": "https://stepmaniaonline.net/media/images/packs/86daa3fa6942ac488e036255ac8203b77e5dd569.png"
   },
@@ -107,7 +128,10 @@
     "meterRange": "8-15",
     "meterMin": 8,
     "meterMax": 15,
-    "url": "https://mirror.reenigne.net/simfiles/DDR%20Extreme%2020th%20Anniversary.zip",
+    "url": "https://stepmaniaonline.net/download/pack/815/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/DDR%20Extreme%2020th%20Anniversary.zip"
+    ],
     "group": "DDR Extreme 20th Anniversary",
     "banner": "https://stepmaniaonline.net/media/images/packs/e0fb1ec63528b7c47b3bea19694c962c101721cf.png"
   },
@@ -121,7 +145,10 @@
     "meterRange": "1-13",
     "meterMin": 1,
     "meterMax": 13,
-    "url": "https://mirror.reenigne.net/simfiles/In%20The%20Groove.zip",
+    "url": "https://stepmaniaonline.net/download/pack/2088/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/In%20The%20Groove.zip"
+    ],
     "group": "In The Groove",
     "banner": "https://stepmaniaonline.net/media/images/packs/fd64f8ff368fd98451fd6c27fcca44e02a8fb0d2.png"
   },
@@ -135,7 +162,10 @@
     "meterRange": "1-13",
     "meterMin": 1,
     "meterMax": 13,
-    "url": "https://mirror.reenigne.net/simfiles/In%20The%20Groove%202.zip",
+    "url": "https://stepmaniaonline.net/download/pack/2079/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/In%20The%20Groove%202.zip"
+    ],
     "group": "In The Groove 2",
     "banner": "https://stepmaniaonline.net/media/images/packs/e075f2a1310c2342ce97cf12d3b56f8905403c47.png"
   },
@@ -149,7 +179,10 @@
     "meterRange": "1-13",
     "meterMin": 1,
     "meterMax": 13,
-    "url": "https://mirror.reenigne.net/simfiles/In%20The%20Groove%203.zip",
+    "url": "https://stepmaniaonline.net/download/pack/2080/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/In%20The%20Groove%203.zip"
+    ],
     "group": "In The Groove 3",
     "banner": "https://stepmaniaonline.net/media/images/packs/e3aaec7b90c8396e622d6e381c627dc1dfbd390a.png"
   },
@@ -163,7 +196,10 @@
     "meterRange": "1-14",
     "meterMin": 1,
     "meterMax": 14,
-    "url": "https://mirror.reenigne.net/simfiles/In%20The%20Groove%20Rebirth.zip",
+    "url": "https://stepmaniaonline.net/download/pack/2086/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/In%20The%20Groove%20Rebirth.zip"
+    ],
     "group": "In The Groove Rebirth",
     "banner": "https://stepmaniaonline.net/media/images/packs/6caaa7d98e8c6265f1c809b8e557072794e850df.png"
   },
@@ -177,7 +213,10 @@
     "meterRange": "1-15",
     "meterMin": 1,
     "meterMax": 15,
-    "url": "https://mirror.reenigne.net/simfiles/In%20The%20Groove%20Rebirth%202.zip",
+    "url": "https://stepmaniaonline.net/download/pack/2085/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/In%20The%20Groove%20Rebirth%202.zip"
+    ],
     "group": "In The Groove Rebirth 2",
     "banner": "https://stepmaniaonline.net/media/images/packs/1f3167e2b2ace288483f6e698752e314312aa6a1.png"
   },
@@ -191,7 +230,10 @@
     "meterRange": "1-15",
     "meterMin": 1,
     "meterMax": 15,
-    "url": "https://mirror.reenigne.net/simfiles/In%20The%20Groove%203%20Unlocks.zip",
+    "url": "https://stepmaniaonline.net/download/pack/9701/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/In%20The%20Groove%203%20Unlocks.zip"
+    ],
     "group": "In The Groove 3 Unlocks",
     "banner": "https://stepmaniaonline.net/media/images/packs/96c52a760bf3acce4d3a0db6f5340c5006e7a4ca.png"
   },
@@ -205,7 +247,10 @@
     "meterRange": "1-9",
     "meterMin": 1,
     "meterMax": 9,
-    "url": "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%201st%20Mix.zip",
+    "url": "https://stepmaniaonline.net/download/pack/169/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%201st%20Mix.zip"
+    ],
     "group": "Anime Toshokan - DDR Anime 1st Mix",
     "banner": "https://stepmaniaonline.net/media/images/packs/773fdfdf45c3ba4cd2d2851e82b17a9b9ec5714a.bmp"
   },
@@ -219,7 +264,10 @@
     "meterRange": "1-10",
     "meterMin": 1,
     "meterMax": 10,
-    "url": "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%202nd%20Mix.zip",
+    "url": "https://stepmaniaonline.net/download/pack/170/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%202nd%20Mix.zip"
+    ],
     "group": "Anime Toshokan - DDR Anime 2nd Mix",
     "banner": "https://stepmaniaonline.net/media/images/packs/47fe2824a58b05c4470459b5d3a3840de909690c.bmp"
   },
@@ -233,7 +281,10 @@
     "meterRange": "1-9",
     "meterMin": 1,
     "meterMax": 9,
-    "url": "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%203rd%20Mix.zip",
+    "url": "https://stepmaniaonline.net/download/pack/183/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%203rd%20Mix.zip"
+    ],
     "group": "Anime Toshokan - DDR Anime 3rd Mix",
     "banner": "https://stepmaniaonline.net/media/images/packs/5d6d8b127d2f099d1125ea87bc6bc03a9d4e5f9f.bmp"
   },
@@ -247,7 +298,10 @@
     "meterRange": "3-10",
     "meterMin": 3,
     "meterMax": 10,
-    "url": "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%204th%20Mix.zip",
+    "url": "https://stepmaniaonline.net/download/pack/185/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%204th%20Mix.zip"
+    ],
     "group": "Anime Toshokan - DDR Anime 4th Mix",
     "banner": "https://stepmaniaonline.net/media/images/packs/b398ace922aeae1084ef234be5a5f7657004b7f6.bmp"
   },
@@ -261,7 +315,10 @@
     "meterRange": "3-9",
     "meterMin": 3,
     "meterMax": 9,
-    "url": "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%205th%20Mix.zip",
+    "url": "https://stepmaniaonline.net/download/pack/211/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Anime%20Toshokan%20-%20DDR%20Anime%205th%20Mix.zip"
+    ],
     "group": "Anime Toshokan - DDR Anime 5th Mix",
     "banner": "https://stepmaniaonline.net/media/images/packs/350d00cca834223fff25fd3fa5fbae14ba3cb8ad.bmp"
   },
@@ -275,7 +332,10 @@
     "meterRange": "1-15",
     "meterMin": 1,
     "meterMax": 15,
-    "url": "https://mirror.reenigne.net/simfiles/Otaku's%20Dream%201st%20Touhou%20Mix.zip",
+    "url": "https://stepmaniaonline.net/download/pack/2870/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Otaku's%20Dream%201st%20Touhou%20Mix.zip"
+    ],
     "group": "Otaku's Dream 1st Touhou Mix",
     "banner": "https://stepmaniaonline.net/media/images/packs/3869a25db7a4dce10936eacbc4c55c4b82cde269.png"
   },
@@ -289,7 +349,10 @@
     "meterRange": "1-13",
     "meterMin": 1,
     "meterMax": 13,
-    "url": "https://mirror.reenigne.net/simfiles/Touhou%203.zip",
+    "url": "https://stepmaniaonline.net/download/pack/3972/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Touhou%203.zip"
+    ],
     "group": "Touhou 3",
     "banner": null
   },
@@ -303,7 +366,10 @@
     "meterRange": "11-15",
     "meterMin": 11,
     "meterMax": 15,
-    "url": "https://mirror.reenigne.net/simfiles/MIKUFORCE%20(Perpetual%20Vocaloid%20Stamina%20Pack).zip",
+    "url": "https://stepmaniaonline.net/download/pack/4482/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/MIKUFORCE%20(Perpetual%20Vocaloid%20Stamina%20Pack).zip"
+    ],
     "group": "MIKUFORCE (Perpetual Vocaloid Stamina Pack)",
     "banner": "https://stepmaniaonline.net/media/images/packs/719d84917cb8b278fb86a1b84ff43dff88983efa.png"
   },
@@ -317,7 +383,10 @@
     "meterRange": "2-9",
     "meterMin": 2,
     "meterMax": 9,
-    "url": "https://mirror.reenigne.net/simfiles/Mister%20Green%20Bean's%20Anime,%20Vocaloid,%20and%20J-Pop%20Simfiles%20Set%20001.zip",
+    "url": "https://stepmaniaonline.net/download/pack/4494/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Mister%20Green%20Bean's%20Anime,%20Vocaloid,%20and%20J-Pop%20Simfiles%20Set%20001.zip"
+    ],
     "group": "Mister Green Bean's Anime, Vocaloid, and J-Pop Simfiles Set 001",
     "banner": null
   },
@@ -331,7 +400,10 @@
     "meterRange": "11-18",
     "meterMin": 11,
     "meterMax": 18,
-    "url": "https://mirror.reenigne.net/simfiles/Alrios's%20Vocaloid%201st.zip",
+    "url": "https://stepmaniaonline.net/download/pack/698/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Alrios's%20Vocaloid%201st.zip"
+    ],
     "group": "Alrios's Vocaloid 1st",
     "banner": null
   },
@@ -345,7 +417,10 @@
     "meterRange": "1-15",
     "meterMin": 1,
     "meterMax": 15,
-    "url": "https://mirror.reenigne.net/simfiles/Fraxtil's%20Arrow%20Arrangements.zip",
+    "url": "https://stepmaniaonline.net/download/pack/1855/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Fraxtil's%20Arrow%20Arrangements.zip"
+    ],
     "group": "Fraxtil's Arrow Arrangements",
     "banner": null
   },
@@ -359,7 +434,10 @@
     "meterRange": "1-16",
     "meterMin": 1,
     "meterMax": 16,
-    "url": "https://mirror.reenigne.net/simfiles/Fraxtil's%20Beast%20Beats.zip",
+    "url": "https://stepmaniaonline.net/download/pack/1856/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Fraxtil's%20Beast%20Beats.zip"
+    ],
     "group": "Fraxtil's Beast Beats",
     "banner": "https://stepmaniaonline.net/media/images/packs/92a5db0311aa5274df12938db7ec286679ab1012.png"
   },
@@ -373,7 +451,10 @@
     "meterRange": "1-18",
     "meterMin": 1,
     "meterMax": 18,
-    "url": "https://mirror.reenigne.net/simfiles/Fraxtil's%20Singles.zip",
+    "url": "https://stepmaniaonline.net/download/pack/1718/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Fraxtil's%20Singles.zip"
+    ],
     "group": "Fraxtil's Singles",
     "banner": null
   },
@@ -387,7 +468,10 @@
     "meterRange": "1-15",
     "meterMin": 1,
     "meterMax": 15,
-    "url": "https://mirror.reenigne.net/simfiles/Valentine's%20Day.zip",
+    "url": "https://stepmaniaonline.net/download/pack/4108/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Valentine's%20Day.zip"
+    ],
     "group": "Valentine's Day",
     "banner": null
   },
@@ -401,7 +485,10 @@
     "meterRange": "1-21",
     "meterMin": 1,
     "meterMax": 21,
-    "url": "https://mirror.reenigne.net/simfiles/StepMania%205%20Officials.zip",
+    "url": "https://stepmaniaonline.net/download/pack/5848/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/StepMania%205%20Officials.zip"
+    ],
     "group": "StepMania 5 Officials",
     "banner": null
   },
@@ -415,7 +502,10 @@
     "meterRange": "10-14",
     "meterMin": 10,
     "meterMax": 14,
-    "url": "https://mirror.reenigne.net/simfiles/Hatena%20Zubon%20Tournament%20Mix.zip",
+    "url": "https://stepmaniaonline.net/download/pack/10792/",
+    "mirrors": [
+      "https://mirror.reenigne.net/simfiles/Hatena%20Zubon%20Tournament%20Mix.zip"
+    ],
     "group": "Hatena Zubon Tournament Mix",
     "banner": null
   }
